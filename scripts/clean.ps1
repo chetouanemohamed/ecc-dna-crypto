@@ -1,85 +1,24 @@
-Write-Host "=======================================" -ForegroundColor Cyan
-Write-Host "   ECC DNA Crypto - Cleanup" -ForegroundColor Cyan
-Write-Host "=======================================" -ForegroundColor Cyan
+@'
+# clean.ps1 - Version simplifiée
+Write-Host "Nettoyage du projet..." -ForegroundColor Yellow
 
-# Aller à la racine du projet
-$root = Split-Path -Parent $PSScriptRoot
-Set-Location $root
+# Nettoyer les dossiers de build
+$items = @("build", "CMakeFiles", "cmake-build-*")
 
-Write-Host "Recherche des fichiers à nettoyer..." -ForegroundColor Yellow
-
-# Liste des éléments à supprimer
-$itemsToDelete = @(
-    # Dossiers CMake
-    "build",
-    "CMakeFiles",
-    "cmake-build-debug",
-    "cmake-build-release",
-    
-    # Fichiers CMake
-    "CMakeCache.txt",
-    "cmake_install.cmake",
-    "Makefile",
-    "compile_commands.json",
-    
-    # Fichiers de compilation
-    "*.sln",
-    "*.vcxproj*",
-    "*.cbp",
-    "*.layout",
-    "*.depend",
-    
-    # Exécutables et objets
-    "*.exe",
-    "*.obj",
-    "*.o",
-    "*.a",
-    "*.lib",
-    "*.dll",
-    "*.so",
-    "*.pdb",
-    "*.ilk",
-    "*.exp",
-    "*.manifest"
-)
-
-$deletedCount = 0
-
-foreach ($pattern in $itemsToDelete) {
-    # Pour les dossiers
-    if ($pattern -notmatch "\*") {
-        if (Test-Path $pattern) {
-            Remove-Item -Path $pattern -Recurse -Force -ErrorAction SilentlyContinue
-            Write-Host "  ✓ Dossier: $pattern" -ForegroundColor Green
-            $deletedCount++
-        }
-    } 
-    # Pour les fichiers avec wildcards
-    else {
-        Get-ChildItem -Path . -Include $pattern -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
-            Remove-Item -Path $_.FullName -Force -ErrorAction SilentlyContinue
-            Write-Host "  ✓ Fichier: $($_.Name)" -ForegroundColor Green
-            $deletedCount++
-        }
+foreach ($item in $items) {
+    if (Test-Path $item) {
+        Remove-Item -Path $item -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "  Supprimé: $item" -ForegroundColor Green
     }
 }
 
-# Nettoyer les dossiers bin et obj
-$binDirs = Get-ChildItem -Path . -Directory -Filter "bin" -Recurse -ErrorAction SilentlyContinue
-$objDirs = Get-ChildItem -Path . -Directory -Filter "obj" -Recurse -ErrorAction SilentlyContinue
+# Nettoyer les fichiers CMake
+Get-ChildItem -Path . -Include "CMakeCache.txt", "cmake_install.cmake", "Makefile", "*.cbp" -ErrorAction SilentlyContinue | 
+    Remove-Item -Force
 
-foreach ($dir in ($binDirs + $objDirs)) {
-    Remove-Item -Path $dir.FullName -Recurse -Force -ErrorAction SilentlyContinue
-    Write-Host "  ✓ Dossier: $($dir.FullName)" -ForegroundColor Green
-    $deletedCount++
-}
+# Nettoyer les exécutables
+Get-ChildItem -Path . -Include "*.exe", "*.obj", "*.o" -Recurse -ErrorAction SilentlyContinue | 
+    Remove-Item -Force
 
-if ($deletedCount -eq 0) {
-    Write-Host "`n✅ Rien à nettoyer - projet déjà propre !" -ForegroundColor Green
-} else {
-    Write-Host "`n✅ Nettoyage terminé !" -ForegroundColor Green
-    Write-Host "   $deletedCount éléments supprimés" -ForegroundColor Cyan
-}
-
-Write-Host "`nPour recompiler : .\scripts\run.ps1" -ForegroundColor Yellow
-"
+Write-Host "`n✅ Projet nettoyé !" -ForegroundColor Green
+'@ | Out-File -FilePath "clean_simple.ps1" -Encoding UTF8
